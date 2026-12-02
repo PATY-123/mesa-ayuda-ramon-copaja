@@ -10,110 +10,151 @@ document.addEventListener('DOMContentLoaded', () => {
         modalTicketInstancia = new bootstrap.Modal(modalEl);
     }
 
-    const sesionGuardada = localStorage.getItem('usuarioMesaAyuda');
-    if (sesionGuardada) {
-        usuarioActual = JSON.parse(sesionGuardada);
-        mostrarDashboard();
+    const formLogin = document.getElementById('formLogin');
+    if (formLogin) {
+        formLogin.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const correo = document.getElementById('loginCorreo').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch('/api/tickets/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ correo, password })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    usuarioActual = data.usuario;
+                    localStorage.setItem('usuarioMesaAyuda', JSON.stringify(usuarioActual));
+                    mostrarDashboard();
+                } else {
+                    alert(data.error || 'Credenciales incorrectas.');
+                }
+            } catch (error) {
+                console.error('Error en login:', error);
+                alert('No se pudo conectar con el servidor.');
+            }
+        });
     }
 
-    document.getElementById('formLogin').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const correo = document.getElementById('loginCorreo').value.trim();
-        const password = document.getElementById('loginPassword').value;
+    const btnLogout = document.getElementById('btnLogout');
+    if (btnLogout) {
+        btnLogout.addEventListener('click', () => {
+            localStorage.removeItem('usuarioMesaAyuda');
+            usuarioActual = null;
+            const dashboardView = document.getElementById('dashboardView');
+            const userSessionBox = document.getElementById('userSessionBox');
+            const searchContainer = document.getElementById('searchContainer');
+            const loginView = document.getElementById('loginView');
 
+            if (dashboardView) dashboardView.classList.add('d-none');
+            if (userSessionBox) {
+                userSessionBox.classList.add('d-none');
+                userSessionBox.classList.remove('d-flex');
+            }
+            if (searchContainer) searchContainer.classList.add('d-none');
+            if (loginView) loginView.classList.remove('d-none');
+            if (formLogin) formLogin.reset();
+        });
+    }
+
+    const buscarTicket = document.getElementById('buscarTicket');
+    if (buscarTicket) {
+        buscarTicket.addEventListener('input', () => {
+            renderizarTabla();
+        });
+    }
+
+    const formTicket = document.getElementById('formTicket');
+    if (formTicket) {
+        formTicket.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!usuarioActual) return;
+
+            const nuevoTicket = {
+                id_usuario: usuarioActual.id_usuario,
+                id_categoria: document.getElementById('id_categoria').value,
+                id_prioridad: document.getElementById('id_prioridad').value,
+                asunto: document.getElementById('asunto').value,
+                descripcion: document.getElementById('descripcion').value
+            };
+
+            try {
+                const response = await fetch('/api/tickets', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(nuevoTicket)
+                });
+
+                if (response.ok) {
+                    formTicket.reset();
+                    const solicitanteInput = document.getElementById('solicitanteNombre');
+                    if (solicitanteInput) solicitanteInput.value = usuarioActual.nombres;
+                    if (modalTicketInstancia) modalTicketInstancia.hide();
+                    await cargarTickets();
+                    alert('¡Ticket registrado con éxito!');
+                } else {
+                    alert('No se pudo registrar el ticket.');
+                }
+            } catch (error) {
+                console.error('Error al crear ticket:', error);
+            }
+        });
+    }
+
+    const sesionGuardada = localStorage.getItem('usuarioMesaAyuda');
+    if (sesionGuardada) {
         try {
-            const response = await fetch('/api/tickets/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ correo, password })
-            });
-            const data = await response.json();
-            if (response.ok) {
-                usuarioActual = data.usuario;
-                localStorage.setItem('usuarioMesaAyuda', JSON.stringify(usuarioActual));
+            usuarioActual = JSON.parse(sesionGuardada);
+            if (usuarioActual && usuarioActual.nombres) {
                 mostrarDashboard();
             } else {
-                alert(data.error || 'Credenciales incorrectas.');
+                localStorage.removeItem('usuarioMesaAyuda');
             }
-        } catch (error) {
-            console.error('Error en login:', error);
-            alert('Error de conexión con el servidor.');
+        } catch (err) {
+            localStorage.removeItem('usuarioMesaAyuda');
         }
-    });
-
-    document.getElementById('btnLogout').addEventListener('click', () => {
-        localStorage.removeItem('usuarioMesaAyuda');
-        usuarioActual = null;
-        document.getElementById('dashboardView').classList.add('d-none');
-        document.getElementById('userSessionBox').classList.add('d-none');
-        document.getElementById('searchContainer').classList.add('d-none');
-        document.getElementById('loginView').classList.remove('d-none');
-        document.getElementById('formLogin').reset();
-    });
-
-    document.getElementById('buscarTicket').addEventListener('input', () => {
-        renderizarTabla();
-    });
-
-    document.getElementById('formTicket').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!usuarioActual) return;
-
-        const nuevoTicket = {
-            id_usuario: usuarioActual.id_usuario,
-            id_categoria: document.getElementById('id_categoria').value,
-            id_prioridad: document.getElementById('id_prioridad').value,
-            asunto: document.getElementById('asunto').value,
-            descripcion: document.getElementById('descripcion').value
-        };
-
-        try {
-            const response = await fetch('/api/tickets', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(nuevoTicket)
-            });
-
-            if (response.ok) {
-                document.getElementById('formTicket').reset();
-                document.getElementById('solicitanteNombre').value = usuarioActual.nombres;
-                if (modalTicketInstancia) modalTicketInstancia.hide();
-                await cargarTickets();
-                alert('¡Ticket registrado con éxito!');
-            } else {
-                alert('No se pudo registrar el ticket.');
-            }
-        } catch (error) {
-            console.error('Error al crear ticket:', error);
-        }
-    });
+    }
 });
 
 function mostrarDashboard() {
-    document.getElementById('loginView').classList.add('d-none');
-    document.getElementById('dashboardView').classList.remove('d-none');
-
+    const loginView = document.getElementById('loginView');
+    const dashboardView = document.getElementById('dashboardView');
     const userBox = document.getElementById('userSessionBox');
-    userBox.classList.remove('d-none');
-    userBox.classList.add('d-flex');
+    const searchContainer = document.getElementById('searchContainer');
+    const topUserName = document.getElementById('topUserName');
+    const topUserRole = document.getElementById('topUserRole');
+    const resumenUsuario = document.getElementById('resumenUsuario');
+    const solicitanteNombre = document.getElementById('solicitanteNombre');
 
-    document.getElementById('searchContainer').classList.remove('d-none');
-    document.getElementById('topUserName').textContent = usuarioActual.nombres;
-    document.getElementById('topUserRole').textContent = usuarioActual.rol || 'Usuario';
-    document.getElementById('resumenUsuario').textContent = `Resumen de actividades — ${usuarioActual.nombres} (${usuarioActual.rol})`;
-    document.getElementById('solicitanteNombre').value = usuarioActual.nombres;
+    if (loginView) loginView.classList.add('d-none');
+    if (dashboardView) dashboardView.classList.remove('d-none');
+
+    if (userBox) {
+        userBox.classList.remove('d-none');
+        userBox.classList.add('d-flex');
+    }
+    if (searchContainer) searchContainer.classList.remove('d-none');
+    if (topUserName) topUserName.textContent = usuarioActual.nombres;
+    if (topUserRole) topUserRole.textContent = usuarioActual.rol || 'Usuario';
+    if (resumenUsuario) {
+        resumenUsuario.textContent = `Resumen de actividades — ${usuarioActual.nombres} (${usuarioActual.rol || 'Usuario'})`;
+    }
+    if (solicitanteNombre) solicitanteNombre.value = usuarioActual.nombres;
 
     cargarTickets();
 }
 
 function toggleSubmenu() {
     const sub = document.getElementById('ticketsSubmenu');
-    sub.classList.toggle('d-none');
+    if (sub) sub.classList.toggle('d-none');
 }
 
 function abrirModalTicket() {
     if (!usuarioActual) return;
-    document.getElementById('solicitanteNombre').value = usuarioActual.nombres;
+    const solicitanteNombre = document.getElementById('solicitanteNombre');
+    if (solicitanteNombre) solicitanteNombre.value = usuarioActual.nombres;
     if (modalTicketInstancia) modalTicketInstancia.show();
 }
 
@@ -141,17 +182,27 @@ function actualizarMetricasYGrafico() {
     const criticosAltos = todosLosTickets.filter(t => parseInt(t.prioridad) >= 3).length;
     const tasaResolucion = total > 0 ? Math.round((resueltos / total) * 100) : 0;
 
-    document.getElementById('kpiTotal').innerHTML = `${total} <span class="fs-6 text-success">↑</span>`;
-    document.getElementById('kpiResolucion').textContent = `${tasaResolucion}%`;
-    document.getElementById('kpiCriticos').textContent = criticosAltos;
+    const kpiTotal = document.getElementById('kpiTotal');
+    const kpiResolucion = document.getElementById('kpiResolucion');
+    const kpiCriticos = document.getElementById('kpiCriticos');
+    const badgePendientes = document.getElementById('badgePendientes');
+    const badgeProceso = document.getElementById('badgeProceso');
+    const badgeResueltos = document.getElementById('badgeResueltos');
+    const legPend = document.getElementById('legPend');
+    const legProc = document.getElementById('legProc');
+    const legRes = document.getElementById('legRes');
 
-    document.getElementById('badgePendientes').textContent = pendientes;
-    document.getElementById('badgeProceso').textContent = enProceso;
-    document.getElementById('badgeResueltos').textContent = resueltos;
+    if (kpiTotal) kpiTotal.innerHTML = `${total} <span class="fs-6 text-success">↑</span>`;
+    if (kpiResolucion) kpiResolucion.textContent = `${tasaResolucion}%`;
+    if (kpiCriticos) kpiCriticos.textContent = criticosAltos;
 
-    document.getElementById('legPend').textContent = pendientes;
-    document.getElementById('legProc').textContent = enProceso;
-    document.getElementById('legRes').textContent = resueltos;
+    if (badgePendientes) badgePendientes.textContent = pendientes;
+    if (badgeProceso) badgeProceso.textContent = enProceso;
+    if (badgeResueltos) badgeResueltos.textContent = resueltos;
+
+    if (legPend) legPend.textContent = pendientes;
+    if (legProc) legProc.textContent = enProceso;
+    if (legRes) legRes.textContent = resueltos;
 
     const ctx = document.getElementById('graficoCarga');
     if (ctx && window.Chart) {
@@ -175,7 +226,10 @@ function actualizarMetricasYGrafico() {
 
 function renderizarTabla() {
     const tabla = document.getElementById('tablaTickets');
-    const textoBusqueda = (document.getElementById('buscarTicket').value || '').toLowerCase().trim();
+    if (!tabla) return;
+
+    const inputBuscar = document.getElementById('buscarTicket');
+    const textoBusqueda = (inputBuscar ? inputBuscar.value : '').toLowerCase().trim();
     tabla.innerHTML = '';
 
     const filtrados = todosLosTickets.filter(t => {
