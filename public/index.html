@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mesa de Ayuda - IESTP Ramón Copaja</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --sidebar-bg: #1e2d3d;
+            --sidebar-dark: #16222e;
+            --topbar-bg: #2c435b;
+            --accent-blue: #1f8ef1;
+            --page-bg: #f1f5f8;
+            --text-main: #23303d;
+        }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--page-bg);
+            color: var(--text-main);
+            margin: 0;
+        }
+        /* Barra Superior */
+        .topbar {
+            background-color: var(--topbar-bg);
+            color: #fff;
+            height: 60px;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .search-box {
+            background-color: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            border-radius: 6px;
+            padding: 5px 12px 5px 34px;
+            width: 240px;
+            font-size: 0.85rem;
+        }
+        .search-box::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+        .search-box:focus {
+            background-color: rgba(255,255,255,0.18);
+            color: #fff;
+            outline: none;
+            box-shadow: none;
+        }
+        /* Layout Principal */
+        .workspace {
+            display: flex;
+            min-height: calc(100vh - 60px);
+        }
+        .sidebar {
+            width: 240px;
+            min-width: 240px;
+            background-color: var(--sidebar-bg);
+            color: #cfd8e3;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-brand {
+            padding: 18px 16px;
+            background-color: var(--sidebar-dark);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .nav-item-custom {
+            padding: 11px 18px;
+            color: #cfd8e3;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.88rem;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+        .nav-item-custom:hover, .nav-item-custom.active {
+            background-color: rgba(255,255,255,0.07);
+            color: #fff;
+            border-left-color: var(--accent-blue);
+        }
+        .sub-menu-item {
+            padding: 8px 18px 8px 42px;
+            font-size: 0.82rem;
+            color: #b8c4d0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+        .sub-menu-item:hover {
+            color: #fff;
+            background-color: rgba(255,255,255,0.04);
+        }
+        .content-area {
+            flex: 1;
+            padding: 22px 26px;
+        }
+        .panel-header-banner {
+            background: linear-gradient(90deg, #243b53 0%, #2d4b69 100%);
+            color: #fff;
+            border-radius: 10px;
+            padding: 18px 22px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            height: 100%;
+        }
+        .stat-title {
+            font-size: 0.78rem;
+            color: #64748b;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+        .stat-value {
+            font-size: 1.55rem;
+            font-weight: 700;
+        }
+        .card-box {
+            background: #fff;
+            border-radius: 10px;
+            padding: 18px 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+        .badge-critico {
+            background-color: #e11d48;
+            color: #fff;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        .badge-alto {
+            background-color: #f97316;
+            color: #fff;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        .badge-normal {
+            background-color: #2563eb;
+            color: #fff;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        .btn-dark-action {
+            background-color: #263849;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 9px 14px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            width: 100%;
+            text-align: center;
+        }
+        .btn-dark-action:hover {
+            background-color: #1a2733;
+            color: #fff;
+        }
+        @media (max-width: 992px) {
+            .workspace {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra Superior -->
+    <header class="topbar">
+        <div class="d-flex align-items-center gap-3">
+            <span class="fw-semibold">Mesa de Ayuda — IESTP "Ramón Copaja"</span>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+            <div id="searchContainer" class="position-relative d-none">
+                <i class="fas fa-search position-absolute top-50 start-0 translate-middle-y ms-3 text-light opacity-75" style="font-size:0.8rem;"></i>
+                <input type="text" id="buscarTicket" class="search-box" placeholder="Buscar tickets...">
+            </div>
+
+            <div id="userSessionBox" class="d-none align-items-center gap-2">
+                <div class="text-end lh-sm">
+                    <div id="topUserName" class="fw-semibold" style="font-size:0.82rem;"></div>
+                    <small id="topUserRole" class="text-info" style="font-size:0.72rem;"></small>
+                </div>
+                <button id="btnLogout" type="button" class="btn btn-outline-light btn-sm py-1 px-2" title="Cerrar sesión">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Vista de Login -->
+    <div id="loginView" class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card-box p-4">
+                    <div class="text-center mb-3">
+                        <div class="fw-bold fs-4" style="color: var(--topbar-bg);">ServiDesk TI</div>
+                        <div class="small text-muted">IESTP "Ramón Copaja" • Resp. Patricia Llanos Mamani</div>
+                    </div>
+                    <form id="formLogin">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Correo Institucional</label>
+                            <input type="email" id="loginCorreo" class="form-control" placeholder="usuario@iestpramoncopaja.edu.pe" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Contraseña</label>
+                            <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required>
+                        </div>
+                        <button type="submit" class="btn btn-dark-action py-2">
+                            <i class="fas fa-sign-in-alt me-2"></i>Ingresar al Panel
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vista Principal Tipo Dashboard -->
+    <div id="dashboardView" class="workspace d-none">
+        <!-- Menú Lateral Izquierdo -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-headset fa-lg text-info"></i>
+                    <div>
+                        <div class="fw-bold lh-1">ServiDesk</div>
+                        <small class="text-secondary" style="font-size:0.72rem;">Help Center TI</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-item-custom active" onclick="filtrarEstado('TODOS')">
+                <span><i class="fas fa-home me-2"></i>Dashboard</span>
+            </div>
+
+            <div class="nav-item-custom" onclick="toggleSubmenu()">
+                <span><i class="fas fa-ticket-alt me-2"></i>Tickets</span>
+                <i class="fas fa-chevron-up small"></i>
+            </div>
+            <div id="ticketsSubmenu">
+                <div class="sub-menu-item" onclick="filtrarEstado('Pendiente')">
+                    <span>Nuevo / Pendiente</span>
+                    <span id="badgePendientes" class="badge rounded-pill bg-secondary">0</span>
+                </div>
+                <div class="sub-menu-item" onclick="filtrarEstado('En Proceso')">
+                    <span>En Proceso</span>
+                    <span id="badgeProceso" class="badge rounded-pill bg-secondary">0</span>
+                </div>
+                <div class="sub-menu-item" onclick="filtrarEstado('Resuelto')">
+                    <span>Resuelto</span>
+                    <span id="badgeResueltos" class="badge rounded-pill bg-secondary">0</span>
+                </div>
+            </div>
+
+            <div class="nav-item-custom" onclick="abrirModalTicket()">
+                <span><i class="fas fa-book me-2"></i>Registrar Ticket</span>
+            </div>
+            <div class="nav-item-custom" onclick="filtrarEstado('TODOS')">
+                <span><i class="fas fa-chart-bar me-2"></i>Reportes</span>
+            </div>
+            <div class="nav-item-custom" onclick="filtrarEstado('TODOS')">
+                <span><i class="fas fa-users-cog me-2"></i>Administración</span>
+            </div>
+            <div class="nav-item-custom" onclick="filtrarEstado('TODOS')">
+                <span><i class="fas fa-cog me-2"></i>Configuración</span>
+            </div>
+        </aside>
+
+        <!-- Área Central y Panel Derecho -->
+        <main class="content-area">
+            <div class="panel-header-banner d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h4 class="fw-bold mb-1">Panel de Control de Soporte</h4>
+                    <div id="resumenUsuario" class="small text-light opacity-75">Resumen de actividades</div>
+                </div>
+                <div class="small text-light opacity-75">
+                    Técnico Asignado: <strong>Prof. Daniel Calloticona Fernandez</strong>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Columna Central: KPIs + Tabla -->
+                <div class="col-xl-9">
+                    <!-- 4 Tarjetas de Métricas -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="stat-card">
+                                <div class="stat-title">Tickets Registrados</div>
+                                <div id="kpiTotal" class="stat-value text-primary">0 <span class="fs-6 text-success">↑</span></div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="stat-card">
+                                <div class="stat-title">Tiempo de Respuesta (AVG)</div>
+                                <div class="stat-value text-success"><span class="text-success">•</span> 14 min</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="stat-card">
+                                <div class="stat-title">Tasa de Resolución</div>
+                                <div id="kpiResolucion" class="stat-value text-success">0%</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="stat-card">
+                                <div class="stat-title">Tickets Críticos/Altos</div>
+                                <div id="kpiCriticos" class="stat-value text-danger">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de Tickets Recientes -->
+                    <div class="card-box">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0">Tickets Recientes</h6>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="filtrarEstado('TODOS')">
+                                Ver todos
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr style="font-size:0.82rem; color:#475569;">
+                                        <th>ID</th>
+                                        <th>Título</th>
+                                        <th>Solicitante</th>
+                                        <th>Técnico</th>
+                                        <th>Prioridad</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaTickets" style="font-size:0.86rem;"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Gráfico + Accesos Rápidos + Formulario -->
+                <div class="col-xl-3">
+                    <!-- Mi Carga de Trabajo -->
+                    <div class="card-box mb-4">
+                        <h6 class="fw-bold mb-3">Mi Carga de Trabajo</h6>
+                        <div style="max-width: 170px; margin: 0 auto 14px auto;">
+                            <canvas id="graficoCarga"></canvas>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-center gap-2 small text-muted">
+                            <span><i class="fas fa-circle text-primary me-1"></i>Pendiente: <strong id="legPend">0</strong></span>
+                            <span><i class="fas fa-circle text-warning me-1"></i>Proceso: <strong id="legProc">0</strong></span>
+                            <span><i class="fas fa-circle text-success me-1"></i>Resuelto: <strong id="legRes">0</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Accesos Rápidos -->
+                    <div class="card-box mb-4">
+                        <h6 class="fw-bold mb-3">Accesos Rápidos</h6>
+                        <div class="d-flex flex-column gap-2">
+                            <button type="button" class="btn-dark-action" onclick="abrirModalTicket()">
+                                <i class="fas fa-plus me-1"></i>Nuevo Ticket
+                            </button>
+                            <button type="button" class="btn-dark-action" onclick="abrirModalTicket()">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Reportar Incidencia
+                            </button>
+                            <button type="button" class="btn-dark-action" onclick="filtrarEstado('TODOS')">
+                                <i class="fas fa-sync-alt me-1"></i>Actualizar Panel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal para Registrar Ticket -->
+    <div class="modal fade" id="modalTicket" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header" style="background-color: var(--topbar-bg); color:#fff;">
+                    <h6 class="modal-title fw-bold"><i class="fas fa-plus-circle me-2"></i>Registrar Nuevo Ticket</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="formTicket">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Solicitante</label>
+                            <input type="text" id="solicitanteNombre" class="form-control bg-light" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Categoría</label>
+                            <select id="id_categoria" class="form-select" required>
+                                <option value="1">Laboratorio de Cómputo APSTI</option>
+                                <option value="2">Conectividad Wi-Fi / Redes</option>
+                                <option value="3">Hardware y Periféricos</option>
+                                <option value="4">Software y Plataformas</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Prioridad</label>
+                            <select id="id_prioridad" class="form-select" required>
+                                <option value="1">Baja</option>
+                                <option value="2">Media</option>
+                                <option value="3">Alta</option>
+                                <option value="4">Crítica</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Título / Asunto</label>
+                            <input type="text" id="asunto" class="form-control" placeholder="Ej. Error de red en laboratorio" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Descripción del Problema</label>
+                            <textarea id="descripcion" class="form-control" rows="3" placeholder="Detalle la falla..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Guardar Ticket</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
