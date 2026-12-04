@@ -139,7 +139,8 @@ function mostrarDashboard() {
     if (topUserName) topUserName.textContent = usuarioActual.nombres;
     if (topUserRole) topUserRole.textContent = usuarioActual.rol || 'Usuario';
     if (resumenUsuario) {
-        resumenUsuario.textContent = `Resumen de actividades — ${usuarioActual.nombres} (${usuarioActual.rol || 'Usuario'})`;
+        const alcance = usuarioActual.rol === 'Administrador' ? 'Vista Global Institucional' : 'Mis Tickets Registrados';
+        resumenUsuario.textContent = `Resumen de actividades (${alcance}) — ${usuarioActual.nombres} (${usuarioActual.rol || 'Usuario'})`;
     }
     if (solicitanteNombre) solicitanteNombre.value = usuarioActual.nombres;
 
@@ -163,10 +164,24 @@ function filtrarEstado(estado) {
     renderizarTabla();
 }
 
+function obtenerTicketsVisiblesPorRol(tickets) {
+    if (!usuarioActual) return [];
+    if (usuarioActual.rol === 'Administrador') {
+        return tickets;
+    }
+    return tickets.filter(t => {
+        if (t.id_usuario !== undefined && t.id_usuario !== null) {
+            return Number(t.id_usuario) === Number(usuarioActual.id_usuario);
+        }
+        return (t.solicitante || '').trim().toLowerCase() === (usuarioActual.nombres || '').trim().toLowerCase();
+    });
+}
+
 async function cargarTickets() {
     try {
         const response = await fetch('/api/tickets');
-        todosLosTickets = await response.json();
+        const data = await response.json();
+        todosLosTickets = obtenerTicketsVisiblesPorRol(Array.isArray(data) ? data : []);
         actualizarMetricasYGrafico();
         renderizarTabla();
     } catch (error) {
@@ -244,7 +259,10 @@ function renderizarTabla() {
     });
 
     if (filtrados.length === 0) {
-        tabla.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No se encontraron tickets con ese criterio.</td></tr>`;
+        const mensajeVacio = usuarioActual && usuarioActual.rol === 'Administrador'
+            ? 'No se encontraron tickets con ese criterio.'
+            : 'Aún no tienes tickets registrados con ese criterio.';
+        tabla.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">${mensajeVacio}</td></tr>`;
         return;
     }
 
@@ -252,11 +270,7 @@ function renderizarTabla() {
 
     filtrados.forEach(ticket => {
         const celdaEstado = esAdmin
-            ? `<select class="form-select form-select-sm" style="width:125px;" onchange="cambiarEstado(${ticket.id}, this.value)">
-                    <option value="Pendiente" ${ticket.estado === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
-                    <option value="En Proceso" ${ticket.estado === 'En Proceso' ? 'selected' : ''}>En Proceso</option>
-                    <option value="Resuelto" ${ticket.estado === 'Resuelto' ? 'selected' : ''}>Resuelto</option>
-               </select>`
+            ? `<select class="form-select form-select-sm" style="width:125px;" onchange="cambiarEstado(${ticket.id}, this.value)"><option value="Pendiente" ${ticket.estado === 'Pendiente' ? 'selected' : ''}>Pendiente</option><option value="En Proceso" ${ticket.estado === 'En Proceso' ? 'selected' : ''}>En Proceso</option><option value="Resuelto" ${ticket.estado === 'Resuelto' ? 'selected' : ''}>Resuelto</option></select>`
             : `<span class="badge bg-light text-dark border">${ticket.estado}</span>`;
 
         const fila = `
