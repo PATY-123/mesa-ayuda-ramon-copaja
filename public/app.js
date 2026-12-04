@@ -106,8 +106,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const sesionGuardada = localStorage.getItem('usuarioMesaAyuda');
     if (sesionGuardada) {
         try {
-            usuarioActual = JSON.parse(sesionGuardada);
-            if (usuarioActual && usuarioActual.nombres) {
+            const parsed = JSON.parse(sesionGuardada);
+            if (parsed && parsed.id_usuario && parsed.correo && parsed.nombres) {
+                usuarioActual = parsed;
                 mostrarDashboard();
             } else {
                 localStorage.removeItem('usuarioMesaAyuda');
