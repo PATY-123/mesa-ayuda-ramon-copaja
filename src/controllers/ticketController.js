@@ -35,11 +35,12 @@ const obtenerTickets = async (req, res) => {
         const query = `
             SELECT
                 t.id_ticket AS id,
+                t.id_usuario,
                 t.asunto,
                 t.descripcion,
                 t.estado,
                 u.nombres AS solicitante,
-                COALESCE(tech.nombres, 'Prof. Daniel Calloticona') AS tecnico_asignado,
+                COALESCE(tech.nombres, 'Prof. Daniel Calloticona Fernandez') AS tecnico_asignado,
                 t.id_prioridad AS prioridad
             FROM tickets t
             LEFT JOIN usuarios u ON t.id_usuario = u.id_usuario
@@ -54,7 +55,7 @@ const obtenerTickets = async (req, res) => {
     }
 };
 
-// Crear un nuevo ticket asignado al técnico titular
+// Crear un nuevo ticket asignado a un técnico válido de la tabla tecnicos
 const crearTicket = async (req, res) => {
     try {
         const { id_usuario, id_categoria, id_prioridad, asunto, descripcion } = req.body;
@@ -67,7 +68,7 @@ const crearTicket = async (req, res) => {
                 $4,
                 $5,
                 'Pendiente',
-                (SELECT id_usuario FROM usuarios WHERE correo = 'dcalloticona@iestpramoncopaja.edu.pe' LIMIT 1)
+                (SELECT id_tecnico FROM tecnicos ORDER BY id_tecnico ASC LIMIT 1)
             )
             RETURNING *;
         `;
